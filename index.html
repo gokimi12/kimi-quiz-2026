@@ -56,11 +56,17 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .tile svg{flex:none;width:28px;height:28px}
 .tile:nth-child(1){background:var(--t1)}.tile:nth-child(2){background:var(--t2)}.tile:nth-child(3){background:var(--t3)}.tile:nth-child(4){background:var(--t4)}
 .tile[disabled]{cursor:default}
+.tiles.wait .tile{opacity:.55;pointer-events:none}
+button{touch-action:manipulation}
 .tile.dim{opacity:.28}
 .tile.right{outline:4px solid #fff;outline-offset:-4px}
+.tile.mine{opacity:1;outline:4px dashed #fff;outline-offset:-4px}
+.tile .you{margin-left:auto;font-size:13px;font-weight:900;background:#0008;border-radius:6px;padding:2px 8px;white-space:nowrap}
 @media (max-width:420px){.tiles{grid-template-columns:1fr}.tile{min-height:56px}}
-.fb{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--panel);border-top:4px solid var(--ok);padding:18px max(16px,4vw) 22px;box-shadow:0 -10px 30px #0008;transform:translateY(105%);transition:transform .28s ease}
-.fb.show{transform:none}
+.fb{display:none;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ok);border-radius:12px;padding:16px 18px 18px;margin-top:4px}
+.fb.show{display:block;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#play.answered .media{display:none}
 .fb.no{border-top-color:var(--bad)}
 .fb .in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center}
 .fb h2{margin:0;font-size:24px;line-height:1.2}
@@ -112,6 +118,11 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
   <div class="media"><img id="qimg" alt=""></div>
   <div class="timer"><div class="track"><div class="fill" id="fill"></div></div><span class="secs num" id="secs">20</span></div>
   <div class="tiles" id="tiles"></div>
+  <div class="fb" id="fb" role="dialog" aria-modal="false" aria-labelledby="fbh"><div class="in">
+  <h2 id="fbh"></h2><span class="pts num" id="fbp"></span>
+  <p class="ans" id="fbm" hidden></p><p class="ans" id="fba"></p><p class="ex" id="fbx"></p>
+  <button class="next" id="next">下一題</button>
+</div></div>
 </section>
 
 <section id="end" class="screen">
@@ -124,20 +135,15 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 </section>
 </div>
 
-<div class="fb" id="fb" role="dialog" aria-modal="false" aria-labelledby="fbh"><div class="in">
-  <h2 id="fbh"></h2><span class="pts num" id="fbp"></span>
-  <p class="ans" id="fba"></p><p class="ex" id="fbx"></p>
-  <button class="next" id="next">下一題</button>
-</div></div>
 
 <script>
 {
-const Q=[{"c": "暖身題", "q": "Kimi 巴西站時走進圍場時刷了 Paddock Pass，閘門螢幕上的證件照竟然被換成一隻穿著賓士車隊上衣的動物。請問是什麼動物？", "o": ["小狗", "小羊", "小馬", "小熊"], "a": 2, "t": 20, "x": "是小羊！🐑 粉絲都叫 Kimi「小羊」，連圍場閘門都配合演出。", "img": "img/q00.webp", "w": 1}, {"c": "基礎", "q": "Kimi 的家鄉是哪座城市？", "o": ["聖馬利諾 San Marino", "波隆那 Bologna", "伊莫拉 Imola", "帕爾馬 Parma"], "a": 2, "t": 20, "x": "2006/8/25 出生於波隆那，也是波隆那足球隊的死忠球迷。聖馬利諾是他現在的居住地，不是家鄉喔。", "img": "img/q01.webp", "w": 0}, {"c": "2026 賽季", "q": "主場蒙札站，Kimi 因為引擎罰退，從第幾位起跑卻拿下冠軍？", "o": ["第 17 位", "第 18 位", "第 20 位", "第 19 位"], "a": 4, "t": 20, "x": "從第 19 位殺到第 1，是 F1 史上第二低的奪冠起跑位置，也是 1966 年後第一位在蒙札奪冠的義大利人。", "img": "img/q02.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 在哪一站、以第幾名完賽確定封王？", "o": ["墨西哥站・第 3 名", "墨西哥站・第 2 名", "美國奧斯汀站・第 1 名", "墨西哥站・第 4 名"], "a": 1, "t": 20, "x": "墨西哥站拿第 3 名就足以封王，提前 4 站確定世界冠軍。前一站奧斯汀他雖然贏了，但還沒能封王。", "img": "img/q03.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 封王時的年齡是？", "o": ["20 歲 58 天", "20 歲 68 天", "20 歲 86 天", "19 歲 216 天"], "a": 2, "t": 20, "x": "20 歲 68 天。19 歲 216 天是他在日本站成為史上第一位領跑積分榜的青少年時的年紀。", "img": "img/q04.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 打破了誰保持的「史上最年輕世界冠軍」紀錄？", "o": ["Lewis Hamilton", "Fernando Alonso", "Sebastian Vettel", "Emerson Fittipaldi"], "a": 3, "t": 20, "x": "打破 Vettel 的紀錄，年輕了足足 3 年多。其他三位也都曾是「最年輕世界冠軍」紀錄保持人。", "img": "img/q05.webp", "w": 0}, {"c": "2026 賽季", "q": "2026 年 Kimi 連贏了 5 站，依比賽順序是哪幾站？", "o": ["日本→中國→邁阿密→加拿大→摩納哥", "中國→日本→邁阿密→加拿大→摩納哥", "中國→日本→邁阿密→摩納哥→加拿大", "中國→日本→邁阿密→加拿大→比利時"], "a": 2, "t": 20, "x": "中國、日本、邁阿密、加拿大、摩納哥五連勝，在巴塞隆納站退賽中斷。比利時站他也有贏，但那是後來的事。", "img": "img/q06.webp", "w": 0}, {"c": "幽默冷知識", "q": "每個比賽週末前，Kimi 最愛做什麼來放鬆？", "o": ["去理髮店剪頭髮", "打掃家裡", "去洗車場洗車", "回波隆那看足球"], "a": 3, "t": 20, "x": "出發前一天一定去洗車場把車洗乾淨，連洗車場的人都很驚訝會遇到他。", "img": "img/q07.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 的媽媽 Veronica 都叫他什麼小名？", "o": ["Kimi", "Cucciolo 小狗狗", "Bimbo 小娃娃", "Topo 小老鼠"], "a": 4, "t": 20, "x": "Topo 是義大利文的「老鼠」，有時也叫他 Andy。", "img": "img/q08.webp", "w": 0}, {"c": "幽默冷知識", "q": "Hamilton 離開 Mercedes 前，在休息室的浴室牆上留了哪句話給 Kimi？", "o": ["Still I Rise", "Lewis was here!", "Keep pushing, Kimi", "Good luck, kid"], "a": 2, "t": 20, "x": "「Lewis was here!」旁邊還有 Hamilton 的親筆簽名。Still I Rise 是 Hamilton 自己的座右銘。", "img": "img/q09.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 2026年 20 歲生日是怎麼慶祝的？", "o": ["Mirabilandia 遊樂園，Rossi 突然現身", "Riccione 海灘派對，Sinner 突然現身", "Aquafan 水上樂園，Bezzecchi 突然現身", "Imola 賽道派對，Toto Wolff 突然現身"], "a": 3, "t": 20, "x": "在 Riccione 的 Aquafan 水上樂園慶生，MotoGP 車手 Marco Bezzecchi 突然出現給他驚喜。", "img": "img/q10.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 2026年匿名去卡丁車場時，用的假名是？", "o": ["Henry Shovlin", "Franz Hermann", "Peter Bonnington Jr", "Franz Antonelli"], "a": 4, "t": 20, "x": "Franz Antonelli，模仿 Verstappen 的假名 Franz Hermann。Henry Shovlin 是他 2025 年 12 月在英國用的假名。", "img": "img/q11.webp", "w": 0}, {"c": "花絮挑戰", "q": "每次上車前，Kimi 會把什麼交給工程師 Bono，讓他壓在鍵盤下？", "o": ["安全帽上撕下來的撕膜", "他親手寫的小卡", "一張全家福照片", "方向盤上的貼紙"], "a": 1, "t": 30, "x": "安全帽的撕膜。Bono 會把它壓在鍵盤下，旁邊還有車隊成員手寫的訊息。", "img": "img/q12.webp", "w": 0}, {"c": "花絮挑戰", "q": "封王後在體育場慶祝時，哪首歌響起讓 Kimi 感動落淚？", "o": ["Nessun Dorma 公主徹夜未眠", "Sarà perché ti amo", "Il Canto degli Italiani 義大利國歌", "We Are the Champions"], "a": 1, "t": 30, "x": "Nessun Dorma。那是爺爺生前常聽的歌，他說爺爺今天一定會為他驕傲。", "img": "img/q13.webp", "w": 0}, {"c": "花絮挑戰", "q": "封王衝線時，工程師 Bono 在無線電裡說了什麼？", "o": ["Get in there, Kimi. You are the world champion.", "Kimi, you're the world champion, mate!", "Get in there, Kimi. Champion of the world.", "Champion of the world, Kimi. Bellissimo!"], "a": 3, "t": 30, "x": "「Get in there, Kimi. Champion of the world.」Bono 也是 Kimi 最愛惡作劇的對象。", "img": "img/q14.webp", "w": 0}, {"c": "花絮挑戰", "q": "以下哪一個「不是」Kimi 對車隊做過的惡作劇？", "o": ["在飛機上趁組員睡著，在他們的額頭和光頭上簽名", "讓 Bono 的門禁卡失效，連員工餐廳都進不去", "把整桶 Gatorade 倒在 Toto 頭上", "在 George 的圍場通行證上塗鴉"], "a": 3, "t": 30, "x": "倒 Gatorade 的是 George Russell！Mercedes 拿下車隊冠軍後，他和副領隊 Bradley Lord 趁 Toto 接受訪問時偷襲。Kimi 到現在都還不敢整 Toto，倒是在 George 的圍場通行證上畫過塗鴉。", "img": "img/q15.webp", "w": 0}, {"c": "收藏與周邊", "q": "主場蒙札的特殊頭盔，致敬的是誰？", "o": ["Ayrton Senna", "Michele Alboreto", "Alex Zanardi", "Valentino Rossi"], "a": 4, "t": 30, "x": "Valentino Rossi。靈感來自 Rossi 2002 年在 Mugello 奪冠的頭盔，由幫 Rossi 畫頭盔的 Aldo Drudi 設計。巴西站的頭盔才是致敬 Senna。", "img": "img/q16.webp", "w": 0}, {"c": "收藏與周邊", "q": "圖中這頂特殊塗裝頭盔，是 Kimi 在哪一站戴的？", "o": ["新加坡站", "雪邦站（巴林大獎賽）", "摩納哥站", "阿布達比站"], "a": 2, "t": 30, "x": "頭盔上畫的是吉隆坡雙子星塔！今年巴林大獎賽因為中東戰事，移到馬來西亞雪邦舉行，正式名稱是「巴林大獎賽在馬來西亞」。下一站新加坡的頭盔風格很像，最容易搞混。", "img": "img/q17.webp", "w": 0}, {"c": "收藏與周邊", "q": "2026 年 Kimi 一共出了幾張 Topps Now 單人卡？", "o": ["10 張", "11 張", "12 張", "14 張"], "a": 4, "t": 30, "x": "14 張單人卡：10 場分站冠軍（中國、日本、邁阿密、加拿大、摩納哥、比利時、蒙札、馬德里、奧斯丁、卡達），加上中國站桿位、墨西哥站封王、阿布達比站季軍和 FIA 頒獎典禮。澳洲站和 George 的雙人頒獎台、墨西哥站和 Max、Lewis 的三人頒獎台、巴西站 Mercedes 車隊冠軍也都有出卡，但不是單人卡喔。", "img": "img/q18.webp", "w": 0}, {"c": "收藏與周邊", "q": "以下哪一樣「不是」Kimi 收到的封王客製化禮物？", "o": ["愛迪達送的金色賽車鞋", "IWC 送的冠軍刻字限量手錶", "阿布達比站的特殊頭盔", "Y-3 和 Jeff Hamilton 打造的夾克"], "a": 2, "t": 30, "x": "IWC 手錶是陷阱！金色賽車鞋、阿布達比的驚喜頭盔和背後印著 2026 F1 World Champion 的 Y-3 夾克都是真的。", "img": "img/q19.webp", "w": 0}, {"c": "收藏與周邊", "q": "Kimi 脖子上的鯨魚尾項鍊是誰送的？", "o": ["媽媽 Veronica", "爸爸 Marco", "妹妹 Maggie", "Toto Wolff"], "a": 1, "t": 30, "x": "是媽媽 Veronica 送的。", "img": "img/q20.webp", "w": 0}, {"c": "魔王題", "q": "中國站拿下生涯首個正賽桿位，Kimi 的圈速是？", "o": ["1:32.046", "1:32.286", "1:32.604", "1:32.064"], "a": 4, "t": 30, "x": "1:32.064，領先 Russell 0.222 秒。1:32.286 是 Russell 的成績。", "img": "img/q21.webp", "w": 0}, {"c": "魔王題", "q": "蒙札站換動力單元，Kimi 一共被罰退幾個位置？", "o": ["30 位", "35 位", "20 位", "25 位"], "a": 1, "t": 30, "x": "罰退 30 位。超額項目：第 5 套內燃機（ICE）、第 4 套儲能裝置／電池（ES）與第 4 套控制電子元件（CE），各罰退 10 位。從排位第 7 掉到第 19 位起跑，最後還是贏了。", "img": "img/q22.webp", "w": 0}, {"c": "魔王題", "q": "卡達站，Kimi 領先 Russell 幾秒奪冠？（2026 年最大勝差）", "o": ["13.476 秒", "31.476 秒", "31.746 秒", "21.476 秒"], "a": 2, "t": 30, "x": "31.476 秒，是 2026 年最大的勝差。", "img": "img/q23.webp", "w": 0}];
+const Q=[{"c": "暖身題", "q": "Kimi 巴西站時走進圍場時刷了 Paddock Pass，閘門螢幕上的證件照竟然被換成一隻穿著賓士車隊上衣的動物。請問是什麼動物？", "o": ["小狗", "小羊", "小馬", "小熊"], "a": 2, "t": 20, "x": "是小羊（捲毛小山羊）！🐐 新科世界冠軍的證件照被換成小山羊，還寫著「Baby GOAT」。GOAT 是 Greatest of All Time 的縮寫，意思是「史上最強」。", "img": "img/q00.webp", "w": 1}, {"c": "基礎", "q": "Kimi 的家鄉是哪座城市？", "o": ["聖馬利諾 San Marino", "波隆那 Bologna", "伊莫拉 Imola", "帕爾馬 Parma"], "a": 2, "t": 20, "x": "2006/8/25 出生於波隆那，也是波隆那足球隊的死忠球迷。聖馬利諾是他現在的居住地，不是家鄉喔。", "img": "img/q01.webp", "w": 0}, {"c": "2026 賽季", "q": "主場蒙札站，Kimi 因為引擎罰退，從第幾位起跑卻拿下冠軍？", "o": ["第 17 位", "第 18 位", "第 20 位", "第 19 位"], "a": 4, "t": 20, "x": "從第 19 位殺到第 1，是 F1 史上第二低的奪冠起跑位置，也是 1966 年後第一位在蒙札奪冠的義大利人。", "img": "img/q02.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 在哪一站、以第幾名完賽確定封王？", "o": ["墨西哥站・第 3 名", "墨西哥站・第 2 名", "美國奧斯汀站・第 1 名", "墨西哥站・第 4 名"], "a": 1, "t": 20, "x": "墨西哥站拿第 3 名就足以封王，提前 4 站確定世界冠軍。前一站奧斯汀他雖然贏了，但還沒能封王。", "img": "img/q03.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 封王時的年齡是？", "o": ["20 歲 58 天", "20 歲 68 天", "20 歲 86 天", "19 歲 216 天"], "a": 2, "t": 20, "x": "20 歲 68 天。19 歲 216 天是他在日本站成為史上第一位領跑積分榜的青少年時的年紀。", "img": "img/q04.webp", "w": 0}, {"c": "2026 賽季", "q": "Kimi 打破了誰保持的「史上最年輕世界冠軍」紀錄？", "o": ["Lewis Hamilton", "Fernando Alonso", "Sebastian Vettel", "Emerson Fittipaldi"], "a": 3, "t": 20, "x": "打破 Vettel 的紀錄，年輕了足足 3 年多。其他三位也都曾是「最年輕世界冠軍」紀錄保持人。", "img": "img/q05.webp", "w": 0}, {"c": "2026 賽季", "q": "2026 年 Kimi 連贏了 5 站，依比賽順序是哪幾站？", "o": ["日本→中國→邁阿密→加拿大→摩納哥", "中國→日本→邁阿密→加拿大→摩納哥", "中國→日本→邁阿密→摩納哥→加拿大", "中國→日本→邁阿密→加拿大→比利時"], "a": 2, "t": 20, "x": "中國、日本、邁阿密、加拿大、摩納哥五連勝，在巴塞隆納站退賽中斷。比利時站他也有贏，但那是後來的事。", "img": "img/q06.webp", "w": 0}, {"c": "幽默冷知識", "q": "每個比賽週末前，Kimi 最愛做什麼來放鬆？", "o": ["去理髮店剪頭髮", "打掃家裡", "去洗車場洗車", "回波隆那看足球"], "a": 3, "t": 20, "x": "出發前一天一定去洗車場把車洗乾淨，連洗車場的人都很驚訝會遇到他。", "img": "img/q07.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 的媽媽 Veronica 都叫他什麼小名？", "o": ["Kimi", "Cucciolo 小狗狗", "Bimbo 小娃娃", "Topo 小老鼠"], "a": 4, "t": 20, "x": "Topo 是義大利文的「老鼠」，有時也叫他 Andy。", "img": "img/q08.webp", "w": 0}, {"c": "幽默冷知識", "q": "Hamilton 離開 Mercedes 前，在休息室的浴室牆上留了哪句話給 Kimi？", "o": ["Still I Rise", "Lewis was here!", "Keep pushing, Kimi", "Good luck, kid"], "a": 2, "t": 20, "x": "「Lewis was here!」旁邊還有 Hamilton 的親筆簽名。Still I Rise 是 Hamilton 自己的座右銘。", "img": "img/q09.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 2026年 20 歲生日是怎麼慶祝的？", "o": ["Mirabilandia 遊樂園，Rossi 突然現身", "Riccione 海灘派對，Sinner 突然現身", "Aquafan 水上樂園，Bezzecchi 突然現身", "Imola 賽道派對，Toto Wolff 突然現身"], "a": 3, "t": 20, "x": "在 Riccione 的 Aquafan 水上樂園慶生，MotoGP 車手 Marco Bezzecchi 突然出現給他驚喜。", "img": "img/q10.webp", "w": 0}, {"c": "幽默冷知識", "q": "Kimi 2026年匿名去卡丁車場時，用的假名是？", "o": ["Henry Shovlin", "Franz Hermann", "Peter Bonnington Jr", "Franz Antonelli"], "a": 4, "t": 20, "x": "Franz Antonelli，模仿 Verstappen 的假名 Franz Hermann。Henry Shovlin 是他 2025 年 12 月在英國用的假名。", "img": "img/q11.webp", "w": 0}, {"c": "花絮挑戰", "q": "每次上車前，Kimi 會把什麼交給工程師 Bono，讓他壓在鍵盤下？", "o": ["安全帽上撕下來的撕膜", "他親手寫的小卡", "一張全家福照片", "方向盤上的貼紙"], "a": 1, "t": 30, "x": "安全帽的撕膜。Bono 會把它壓在鍵盤下，旁邊還有車隊成員手寫的訊息。", "img": "img/q12.webp", "w": 0}, {"c": "花絮挑戰", "q": "封王後在體育場慶祝時，哪首歌響起讓 Kimi 感動落淚？", "o": ["Nessun Dorma 公主徹夜未眠", "Sarà perché ti amo", "Il Canto degli Italiani 義大利國歌", "We Are the Champions"], "a": 1, "t": 30, "x": "Nessun Dorma。那是爺爺生前常聽的歌，他說爺爺今天一定會為他驕傲。", "img": "img/q13.webp", "w": 0}, {"c": "花絮挑戰", "q": "封王衝線時，工程師 Bono 在無線電裡說了什麼？", "o": ["Get in there, Kimi. You are the world champion.", "Kimi, you're the world champion, mate!", "Get in there, Kimi. Champion of the world.", "Champion of the world, Kimi. Bellissimo!"], "a": 3, "t": 30, "x": "「Get in there, Kimi. Champion of the world.」Bono 也是 Kimi 最愛惡作劇的對象。", "img": "img/q14.webp", "w": 0}, {"c": "花絮挑戰", "q": "以下哪一個「不是」Kimi 對車隊做過的惡作劇？", "o": ["在飛機上趁組員睡著，在他們的額頭和光頭上簽名", "讓 Bono 的門禁卡失效，連員工餐廳都進不去", "把整桶 Gatorade 倒在 Toto 頭上", "在 George 的圍場通行證上塗鴉"], "a": 3, "t": 30, "x": "倒 Gatorade 的是 George Russell！Mercedes 拿下車隊冠軍後，他和副領隊 Bradley Lord 趁 Toto 接受訪問時偷襲。Kimi 到現在都還不敢整 Toto，倒是在 George 的圍場通行證上畫過塗鴉。", "img": "img/q15.webp", "w": 0}, {"c": "收藏與周邊", "q": "主場蒙札的特殊頭盔，致敬的是誰？", "o": ["Ayrton Senna", "Michele Alboreto", "Alex Zanardi", "Valentino Rossi"], "a": 4, "t": 30, "x": "Valentino Rossi。靈感來自 Rossi 2002 年在 Mugello 奪冠的頭盔，由幫 Rossi 畫頭盔的 Aldo Drudi 設計。巴西站的頭盔才是致敬 Senna。", "img": "img/q16.webp", "w": 0}, {"c": "收藏與周邊", "q": "圖中這頂特殊塗裝頭盔，是 Kimi 在哪一站戴的？", "o": ["新加坡站", "雪邦站（巴林大獎賽）", "摩納哥站", "阿布達比站"], "a": 2, "t": 30, "x": "頭盔上畫的是吉隆坡雙子星塔！今年巴林大獎賽因為中東戰事，移到馬來西亞雪邦舉行，正式名稱是「巴林大獎賽在馬來西亞」。下一站新加坡的頭盔風格很像，最容易搞混。", "img": "img/q17.webp", "w": 0}, {"c": "收藏與周邊", "q": "2026 年 Kimi 一共出了幾張 Topps Now 單人卡？", "o": ["10 張", "11 張", "12 張", "14 張"], "a": 4, "t": 30, "x": "14 張單人卡：10 場分站冠軍（中國、日本、邁阿密、加拿大、摩納哥、比利時、蒙札、馬德里、奧斯丁、卡達），加上中國站桿位、墨西哥站封王、阿布達比站季軍和 FIA 頒獎典禮。澳洲站和 George 的雙人頒獎台、墨西哥站和 Max、Lewis 的三人頒獎台、巴西站 Mercedes 車隊冠軍也都有出卡，但不是單人卡喔。", "img": "img/q18.webp", "w": 0}, {"c": "收藏與周邊", "q": "以下哪一樣「不是」Kimi 收到的封王客製化禮物？", "o": ["愛迪達送的金色賽車鞋", "IWC 送的冠軍刻字限量手錶", "阿布達比站的特殊頭盔", "Y-3 和 Jeff Hamilton 打造的夾克"], "a": 2, "t": 30, "x": "IWC 手錶是陷阱！金色賽車鞋、阿布達比的驚喜頭盔和背後印著 2026 F1 World Champion 的 Y-3 夾克都是真的。", "img": "img/q19.webp", "w": 0}, {"c": "收藏與周邊", "q": "Kimi 脖子上的鯨魚尾項鍊是誰送的？", "o": ["媽媽 Veronica", "爸爸 Marco", "妹妹 Maggie", "Toto Wolff"], "a": 1, "t": 30, "x": "是媽媽 Veronica 送的。", "img": "img/q20.webp", "w": 0}, {"c": "魔王題", "q": "中國站拿下生涯首個正賽桿位，Kimi 的圈速是？", "o": ["1:32.046", "1:32.286", "1:32.604", "1:32.064"], "a": 4, "t": 30, "x": "1:32.064，領先 Russell 0.222 秒。1:32.286 是 Russell 的成績。", "img": "img/q21.webp", "w": 0}, {"c": "魔王題", "q": "蒙札站換動力單元，Kimi 一共被罰退幾個位置？", "o": ["30 位", "35 位", "20 位", "25 位"], "a": 1, "t": 30, "x": "罰退 30 位。超額項目：第 5 套內燃機（ICE）、第 4 套儲能裝置／電池（ES）與第 4 套控制電子元件（CE），各罰退 10 位。從排位第 7 掉到第 19 位起跑，最後還是贏了。", "img": "img/q22.webp", "w": 0}, {"c": "魔王題", "q": "卡達站，Kimi 領先 Russell 幾秒奪冠？（2026 年最大勝差）", "o": ["13.476 秒", "31.476 秒", "31.746 秒", "21.476 秒"], "a": 2, "t": 30, "x": "31.476 秒。Russell 的賽車底盤卡到碎片，一直無法排除，差距越拉越大，成為 2026 年最大的勝差。", "img": "img/q23.webp", "w": 0}];
 const SHAPES=['<svg viewBox="0 0 28 28"><path d="M14 3 26 25H2z" fill="#fff"/></svg>','<svg viewBox="0 0 28 28"><path d="M14 2 26 14 14 26 2 14z" fill="#fff"/></svg>','<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#fff"/></svg>','<svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" fill="#fff"/></svg>'];
 const $=id=>document.getElementById(id);
 const scr=n=>{for(const s of ['start','play','end'])$(s).classList.toggle('on',s===n);window.scrollTo(0,0)};
 Q.forEach(q=>{const i=new Image();i.src=q.img});
-let i=0,score=0,log=[],t0=0,raf=0,done=false;
+let i=0,score=0,log=[],t0=0,raf=0,done=false,ready=0;
 const MAIN=Q.filter(q=>!q.w).length;
 function start(){
   i=0;score=0;log=[];$('sc').textContent='0';
@@ -147,14 +153,14 @@ function start(){
   tick();
 }
 function show(){
-  const q=Q[i];done=false;
+  const q=Q[i];done=false;window.scrollTo(0,0);
   $('qn').innerHTML=q.w?'暖身題・不計分':'第 <b>'+(i)+'</b> / '+MAIN+' 題';
   const c=$('cat');c.textContent=q.c;c.className='tag'+(q.c==='魔王題'?' boss':q.w?' warm':'');
   $('qt').textContent=q.q;
   $('qimg').src=q.img;$('qimg').alt='第 '+i+' 題配圖';
   const T=$('tiles');T.innerHTML='';
   q.o.forEach((o,k)=>{const b=document.createElement('button');b.className='tile';b.innerHTML=SHAPES[k]+'<span></span>';b.lastChild.textContent=o;b.onclick=()=>pick(k+1);T.appendChild(b)});
-  t0=performance.now();cancelAnimationFrame(raf);loop();
+  t0=performance.now();ready=t0+700;T.classList.add('wait');setTimeout(()=>T.classList.remove('wait'),700);cancelAnimationFrame(raf);loop();
 }
 function loop(){
   const q=Q[i],el=(performance.now()-t0)/1000,left=Math.max(0,q.t-el);
@@ -163,22 +169,23 @@ function loop(){
   raf=requestAnimationFrame(loop);
 }
 function pick(k){
-  if(done)return;done=true;cancelAnimationFrame(raf);
+  if(done||(k&&performance.now()<ready))return;done=true;cancelAnimationFrame(raf);
   const q=Q[i],el=Math.min(q.t,(performance.now()-t0)/1000),ok=k===q.a;
   const pts=ok&&!q.w?Math.round(1000*(1-el/q.t/2)):0;
   score+=pts;$('sc').textContent=score;
   log.push({k,ok,pts});
-  [...$('tiles').children].forEach((b,n)=>{b.disabled=true;if(n+1===q.a)b.classList.add('right');else b.classList.add('dim')});
+  [...$('tiles').children].forEach((b,n)=>{b.disabled=true;if(n+1===q.a)b.classList.add('right');else if(n+1===k){b.classList.add('mine');b.insertAdjacentHTML('beforeend','<span class="you">你的答案</span>')}else b.classList.add('dim')});
+  const M=$('fbm');M.hidden=ok||k===0;if(!M.hidden)M.textContent='你選了：'+q.o[k-1];
   const F=$('fb');F.classList.toggle('no',!ok);
   $('fbh').textContent=k===0?'時間到！':ok?'答對了！':'差一點！';
   $('fbp').textContent=q.w?(ok?'暖身成功':''):(ok?'+'+pts:'+0');
   $('fba').textContent='正確答案：'+q.o[q.a-1];
-  $('fbx').textContent=q.x;
+  $('fbx').textContent=q.x;$('fbx').hidden=!q.x;
   $('next').textContent=i===Q.length-1?'看總成績':'下一題';
-  F.classList.add('show');$('next').focus({preventScroll:true});
+  $('play').classList.add('answered');F.classList.add('show');$('next').focus({preventScroll:true});requestAnimationFrame(()=>F.scrollIntoView({block:'end',behavior:'smooth'}));
 }
 function next(){
-  $('fb').classList.remove('show');
+  $('fb').classList.remove('show');$('play').classList.remove('answered');
   if(++i<Q.length)show();else end();
 }
 function end(){
