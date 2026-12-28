@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kimi 知識王・派對加碼版</title>
-<meta name="claude:search" content="Kimi Antonelli 2026 WDC 慶功派對的 Kahoot 知識王網頁版，暖身題加 23 題 F1 與 Kimi 冷知識，每題配圖。在時間內選答案，答得越快分數越高，每題公布答案與小故事，最後顯示總分與題目回顧。">
+<title>你有多懂 F1 最年輕世界冠軍 Kimi？｜2026 Season Quiz</title>
+<meta name="claude:search" content="Kimi Antonelli 2026 冠軍賽季知識王挑戰，暖身題加 23 題 F1 與 Kimi 冷知識，每題配圖。在時間內選答案，答得越快分數越高，每題公布答案與小故事，最後顯示總分與題目回顧。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -60,9 +60,11 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 button{touch-action:manipulation}
 .tile.dim{opacity:.28}
 .tile.right{outline:4px solid #fff;outline-offset:-4px}
+.fb .next{position:sticky}
 .tile.mine{opacity:1;outline:4px dashed #fff;outline-offset:-4px}
-.tile .you{margin-left:auto;font-size:13px;font-weight:900;background:#0008;border-radius:6px;padding:2px 8px;white-space:nowrap}
-@media (max-width:420px){.tiles{grid-template-columns:1fr}.tile{min-height:56px}}
+.tile>span:first-of-type{flex:1}
+.tile .you{flex:none;margin-left:auto;font-size:13px;font-weight:900;background:#0008;border-radius:6px;padding:2px 8px;white-space:nowrap}
+@media (max-width:420px){.tiles{grid-template-columns:1fr}.tile{min-height:56px}.fb .next{justify-self:stretch}}
 .fb{display:none;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ok);border-radius:12px;padding:16px 18px 18px;margin-top:4px}
 .fb.show{display:block;animation:pop .25s ease}
 @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -74,7 +76,7 @@ button{touch-action:manipulation}
 .fb.no .pts{color:var(--bad)}
 .fb .ans{margin:0;grid-column:1/-1;font-weight:700}
 .fb .ex{margin:0;grid-column:1/-1;color:var(--mute);font-size:15px}
-.fb .next{grid-column:1/-1;justify-self:end;background:var(--ink);color:#0b0e16;border:0;border-radius:10px;padding:12px 26px;font-weight:900;min-height:48px}
+.fb .next{grid-column:1/-1;justify-self:end;position:sticky;bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 6px 20px #000a;background:var(--ink);color:#0b0e16;border:0;border-radius:10px;padding:12px 26px;font-weight:900;min-height:48px}
 #end{gap:18px}
 #shot[hidden]{display:none!important}
 .res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:18px}
@@ -98,8 +100,8 @@ button{touch-action:manipulation}
 <section id="start" class="screen on" aria-labelledby="t">
   <div class="hero">
     <div>
-      <h1 id="t">F1 &amp; Kimi 知識王挑戰<span class="en">2026 WDC Party · Bonus Round</span></h1>
-      <p>12/27 慶功派對上大家搶答的 Kahoot 題目，現在換你挑戰！在時間內選出答案，答得越快分數越高，每題都會公布答案和小故事。</p>
+      <h1 id="t">你有多懂 F1 最年輕世界冠軍 Kimi？<span class="en">2026 Season Quiz</span></h1>
+      <p>Kimi Antonelli 的 2026 冠軍賽季，你記得多少？一起來測測你是不是死忠的 Kimi 粉！23 題冷知識，有簡單的也有魔王題，答得越快分數越高，玩完記得分享成績給你的 F1 同好朋友。</p>
     </div>
     <svg class="twelve" viewBox="0 0 320 240" role="img" aria-label="發光的 12 號">
       <defs><filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
@@ -110,7 +112,6 @@ button{touch-action:manipulation}
   <div class="lights" id="lights" aria-hidden="true"><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i></div>
   <div class="facts"><span><b class="num">1</b>題暖身</span><span><b class="num">23</b>題正式</span><span><b class="num">20–30</b>秒一題</span><span><b class="num">1000</b>分滿分／題</span><span><b class="num">3</b>題魔王</span></div>
   <button class="cta" id="go">起跑！</button>
-  <p class="note"><span class="badge">派對加碼版</span>沒來的朋友也能挑戰看看</p>
 </section>
 
 <section id="play" class="screen" aria-live="polite">
@@ -221,10 +222,10 @@ async function makeShot(){
   const right=log.filter((l,n)=>!Q[n].w&&l.ok).length;
   const TC='"Noto Sans TC",sans-serif',TW='"Titillium Web","Noto Sans TC",sans-serif';
   x.textBaseline='alphabetic';
-  x.fillStyle='#21c7f0';x.font='700 40px '+TW;x.fillText('2026 WDC PARTY · BONUS ROUND',80,140);
-  x.fillStyle='#f3f6fb';x.font='900 84px '+TC;x.fillText('F1 & Kimi 知識王',80,250);
+  x.fillStyle='#21c7f0';x.font='700 40px '+TW;x.fillText('2026 SEASON QUIZ',80,140);
+  x.fillStyle='#f3f6fb';x.font='900 68px '+TC;x.fillText('你有多懂 F1 最年輕',80,235);x.fillText('世界冠軍 Kimi？',80,320);
   x.save();x.globalAlpha=.85;x.strokeStyle='#21c7f0';x.lineWidth=6;x.shadowColor='#21c7f0';x.shadowBlur=26;x.font='900 300px '+TW;x.textAlign='right';x.strokeText('12',W-60,1100);x.restore();
-  const L=[0,1,2,3,4];L.forEach(k=>{x.beginPath();x.arc(110+k*90,360,32,0,7);x.fillStyle='#e0102a';x.shadowColor='#ff1e3c';x.shadowBlur=24;x.fill()});x.shadowBlur=0;
+  const L=[0,1,2,3,4];L.forEach(k=>{x.beginPath();x.arc(110+k*90,425,28,0,7);x.fillStyle='#e0102a';x.shadowColor='#ff1e3c';x.shadowBlur=24;x.fill()});x.shadowBlur=0;
   x.fillStyle='#9aa6bd';x.font='700 40px '+TC;x.fillText('我的總分',80,560);
   x.fillStyle='#21c7f0';x.font='900 220px '+TW;x.fillText(score.toLocaleString(),70,770);
   x.fillStyle='#f3f6fb';x.font='900 64px '+TC;x.fillText('答對 '+right+' / '+MAIN+' 題',80,900);
@@ -240,7 +241,7 @@ $('img').onclick=async()=>{
   c.toBlob(async b=>{
     const url=URL.createObjectURL(b);$('shotimg').src=url;$('shot').hidden=false;
     const f=new File([b],'kimi-quiz-score.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'我的 Kimi 知識王成績，你也來挑戰看看！#ForzaKimi'+(LINK()?' '+LINK():'')});$('cm').textContent='';return}catch(e){}}
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'我的 Kimi 冷知識挑戰成績，你也來挑戰看看！#ForzaKimi'+(LINK()?' '+LINK():'')});$('cm').textContent='';return}catch(e){}}
     const a=document.createElement('a');a.href=url;a.download='kimi-quiz-score.png';document.body.appendChild(a);a.click();a.remove();
     $('cm').textContent='如果沒有自動下載，長按下方圖片儲存';
   },'image/png');
@@ -249,7 +250,7 @@ $('img').onclick=async()=>{
 $('go').onclick=start;$('next').onclick=next;$('again').onclick=()=>{$('shot').hidden=true;$('cm').textContent='';scr('start')};
 $('copy').onclick=async()=>{
   const right=log.filter((l,n)=>!Q[n].w&&l.ok).length;
-  const txt='我在 Kimi 知識王挑戰拿到 '+score.toLocaleString()+' 分，答對 '+right+'/'+MAIN+' 題！🏆 你也來挑戰看看 #ForzaKimi'+(LINK()?'\n'+LINK():'');
+  const txt='我在「你有多懂 F1 最年輕世界冠軍 Kimi？」拿到 '+score.toLocaleString()+' 分，答對 '+right+'/'+MAIN+' 題！🏆 你也來挑戰看看 #ForzaKimi'+(LINK()?'\n'+LINK():'');
   try{await navigator.clipboard.writeText(txt);$('cm').textContent='已複製，貼到社群分享吧！'}catch(e){$('cm').textContent=txt}
 };
 document.addEventListener('keydown',e=>{if($('play').classList.contains('on')&&!done&&'1234'.includes(e.key))pick(+e.key);else if(e.key==='Enter'&&$('fb').classList.contains('show')){e.preventDefault();next()}});
