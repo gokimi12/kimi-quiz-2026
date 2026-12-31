@@ -113,6 +113,7 @@ button{touch-action:manipulation}
   <div class="lights" id="lights" aria-hidden="true"><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i></div>
   <div class="facts"><span><b class="num">1</b>題暖身</span><span><b class="num">23</b>題正式</span><span><b class="num">20–30</b>秒一題</span><span><b class="num">1000</b>分滿分／題</span><span><b class="num">3</b>題魔王</span></div>
   <button class="cta" id="go">起跑！</button>
+  <p class="note"><span id="plays"></span><a href="https://gokimi12.github.io/kimi-games/" style="color:var(--blue);text-underline-offset:3px">回小羊遊戲間</a></p>
 </section>
 
 <section id="play" class="screen" aria-live="polite">
@@ -133,7 +134,7 @@ button{touch-action:manipulation}
     <div><h2 id="rt">衝線！</h2><p id="rs"></p></div>
     <div class="big num" id="rb">0<small>總分</small></div>
   </div>
-  <div class="acts"><button class="cta" id="again">再玩一次</button><button class="ghost" id="copy">複製我的成績</button><button class="ghost" id="img">下載成績圖</button><span class="note" id="cm" aria-live="polite"></span></div>
+  <div class="acts"><button class="cta" id="again">再玩一次</button><button class="ghost" id="copy">複製我的成績</button><button class="ghost" id="img">下載成績圖</button><a class="ghost" href="https://gokimi12.github.io/kimi-games/" style="color:inherit;text-decoration:none">玩其他遊戲</a><span class="note" id="cm" aria-live="polite"></span></div>
   <div id="shot" hidden style="display:grid;gap:8px;justify-items:start"><img id="shotimg" alt="我的成績圖" style="width:min(100%,360px);border-radius:12px;border:1px solid var(--line)"><p class="note">手機上長按圖片就能儲存或分享</p></div>
   <ol class="rev" id="rev"></ol>
 </section>
@@ -211,6 +212,11 @@ function end(){
 }
 
 
+/* 遊玩次數：試算表程式更新後才會啟用；只送出次數與成績，不含個人資料 */
+const PLAYS=(()=>{const U='https://script.google.com/macros/s/AKfycbzb8z_Wo0l4MR7bzrWWejd3O5-RxiC4q_YQ2m--mZllL7AVqyRvVlu5O5N80PjD6OQp/exec',live=/(^|\.)github\.io$/.test(location.hostname);let ok=false;
+ const ready=live?fetch(U).then(r=>r.json()).then(j=>(ok=!!j&&j.ok===1)?j:null).catch(()=>null):Promise.resolve(null);
+ return{ready,send:d=>ready.then(()=>{if(ok)fetch(U,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),keepalive:true}).catch(()=>{})})}})();
+PLAYS.ready.then(j=>{if(j&&j.quiz)$('plays').textContent='大家已經挑戰 '+j.quiz.toLocaleString()+' 次。'});
 const LOG_URL='https://script.google.com/macros/s/AKfycbzb8z_Wo0l4MR7bzrWWejd3O5-RxiC4q_YQ2m--mZllL7AVqyRvVlu5O5N80PjD6OQp/exec';
 function sendLog(){
   if(!/github\.io$/.test(location.hostname))return;
